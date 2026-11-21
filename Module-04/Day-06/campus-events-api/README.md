@@ -1,126 +1,213 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Campus Events API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A REST API built with **NestJS** and **TypeScript** where students can discover campus events,
+view event details and browse the sessions of each event. It supports filtering, sorting and
+pagination, and uses **JWT authentication** to protect event creation.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Data is stored in memory (no database), so it resets whenever the server restarts.
 
-## Description
+## Technologies
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+NestJS • TypeScript • class-validator / class-transformer • Passport JWT • Argon2 • Swagger
 
-## Project setup
+## Installation and run
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+Create a `.env` file in the project root (copy `.env.example`) and set two **different** long
+random secrets:
+
+```
+JWT_ACCESS_SECRET=your-long-random-access-secret
+JWT_REFRESH_SECRET=your-different-long-random-refresh-secret
+```
+
+Generate a secret with:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-## Run tests
+Start the server:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+- API: http://localhost:3000/api
+- Swagger docs: http://localhost:3000/docs
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+`.env` is git-ignored. Never commit real secrets.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Project structure
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```
+src/
+  main.ts                      global prefix /api, ValidationPipe, CORS, Swagger
+  app.module.ts                config, users, auth, events + global JwtAuthGuard
+  events/
+    events.module.ts           connects the feature
+    events.controller.ts       routes, @Param / @Query / @Body
+    events.service.ts          find, filter, sort, paginate, create
+    event.types.ts             types
+    dto/                       CreateEventDto, FindEventsQueryDto
+    data/seed.ts               8 events, 5 sessions
+  auth/                        register, login, refresh, logout, JwtStrategy, JwtAuthGuard
+  users/                       User entity, UsersRepository interface, in-memory implementation
+  common/
+    public.decorator.ts        @Public() opt-out for the global guard
+    logger.middleware.ts       logs method, URL, status code and duration
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Event data
 
-## Observability
+- **Event:** `id`, `title`, `description`, `location`, `eventDate`, `category`, `isPublished`
+- **Session:** `id`, `eventId`, `title`, `startsAt`, `endsAt`, `room`
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## Endpoints
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+All routes start with `/api`.
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+### Events
 
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/events` | public | List events (filter, sort, paginate) |
+| GET | `/events/upcoming` | public | Events dated today or later |
+| GET | `/events/published` | public | Only published events |
+| GET | `/events/:id` | public | One event (404 if missing) |
+| GET | `/events/:id/sessions` | public | Sessions of an event |
+| GET | `/events/:id/sessions/:sessionId` | public | One session (404 if it does not belong to the event) |
+| POST | `/events` | **token** | Create an event (400 if invalid, 201 on success) |
 
-```bash
-$ npx @nestjs/observe link
+`/events/upcoming` and `/events/published` are declared **before** `/events/:id`; otherwise Nest
+would treat the words "upcoming" and "published" as an event ID.
+
+### Query parameters for `GET /events`
+
+| Query | Meaning | Example |
+|---|---|---|
+| `category` | Filter by category | `?category=technology` |
+| `location` | Filter by location (contains, case-insensitive) | `?location=main` |
+| `isPublished` | Filter by publication status | `?isPublished=true` |
+| `sortBy` | `eventDate` or `title` | `?sortBy=eventDate` |
+| `order` | `asc` or `desc` | `?order=desc` |
+| `page` | Page number, starts at 1 | `?page=2` |
+| `limit` | Items per page (default 5, max 100) | `?limit=3` |
+| `search` | Words in the title | `?search=cloud` |
+| `dateFrom`, `dateTo` | Date range | `?dateFrom=2026-12-01` |
+
+Response:
+
+```json
+{ "items": [], "total": 8, "page": 2, "limit": 3, "totalPages": 3 }
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+The header `X-Total-Count` also contains the total number of matching events.
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+## How filtering, sorting and pagination work
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+The service applies three steps in this order:
 
-## Resources
+1. **Filter** by category, location, publication status, search text and date range.
+2. **Sort** a *copy* of the filtered list (`[...result].sort(...)`) so the original seed data is never changed.
+3. **Paginate** the sorted result:
 
-Check out a few resources that may come in handy when working with NestJS:
+```
+offset = (page - 1) * limit
+items  = sortedEvents.slice(offset, offset + limit)
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Filtering comes first so `total` and `totalPages` describe only the matching events. Unsupported
+`sortBy` or `order` values, or an invalid `page` / `limit`, return **400**.
 
-## Support
+## Authentication (JWT)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+| Route | Access | Purpose |
+|---|---|---|
+| POST `/auth/register` | public | Create a user (409 on duplicate email, never returns a hash) |
+| POST `/auth/login` | public | Returns `accessToken` (15 min) and `refreshToken` (7 days) |
+| POST `/auth/refresh` | public | Verifies the stored hash and rotates both tokens |
+| POST `/auth/logout` | token | Clears the stored refresh hash |
+| GET `/auth/me` | token | Returns the logged-in user (`req.user`) |
 
-## Stay in touch
+Send the access token as `Authorization: Bearer <accessToken>`.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+How it works:
 
-## License
+- Passwords are hashed with **Argon2**. The refresh token is stored only as a hash.
+- `JwtStrategy` pins the algorithm to HS256. `JwtAuthGuard` is registered **globally**, so every
+  route needs a token unless it is marked `@Public()`.
+- Login returns the same 401 message for an unknown email and a wrong password.
+- Refresh tokens **rotate**: each refresh issues a new pair, and replaying an old refresh token
+  returns 401 and revokes the session.
+- Logging in again replaces the stored refresh hash, so it signs out the earlier session.
+- Logout blocks future refreshes, but an access token that was already issued stays valid until it
+  expires (up to 15 minutes).
+- Extra fields in a request body (for example `roles` on register) are rejected with 400.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Status codes
+
+| Code | When |
+|---|---|
+| 200 | Successful GET, login, refresh, logout |
+| 201 | Event created, user registered |
+| 400 | Invalid body, invalid query value, extra fields |
+| 401 | Missing, invalid or expired token; wrong credentials |
+| 404 | Event not found, or session does not belong to the event |
+| 409 | Email already registered |
+
+## Testing
+
+Use Thunder Client, Postman, curl or the included `requests-auth.http` file.
+Fill in the **Result** column with what you got and add screenshots to a `screenshots/` folder.
+
+### Events
+
+| No. | Test | Request | Expected | Result |
+|---|---|---|---|---|
+| 1 | Get all events | `GET /api/events` | 200, 5 items, total 8 | |
+| 2 | Filter by category | `GET /api/events?category=technology` | 200, only technology | |
+| 3 | Filter by status | `GET /api/events?isPublished=true` | 200, only published | |
+| 4 | Sort and paginate | `GET /api/events?sortBy=eventDate&order=asc&page=2&limit=2` | 200, page 2 | |
+| 5 | Upcoming events | `GET /api/events/upcoming` | 200, no past events | |
+| 6 | Existing event | `GET /api/events/evt-101` | 200 | |
+| 7 | Missing event | `GET /api/events/not-real` | 404 | |
+| 8 | Sessions of an event | `GET /api/events/evt-101/sessions` | 200, 3 sessions | |
+| 9 | Session under its event | `GET /api/events/evt-101/sessions/ses-201` | 200 | |
+| 10 | Create valid event (with token) | `POST /api/events` | 201 | |
+| 11 | Create event, missing title | `POST /api/events` | 400 | |
+| 12 | Create event without token | `POST /api/events` | 401 | |
+
+### Authentication
+
+| No. | Test | Expected | Result |
+|---|---|---|---|
+| 1 | Register | 201, no hash in response | |
+| 2 | Register same email | 409 | |
+| 3 | Login with wrong password | 401 | |
+| 4 | Login with unknown email | 401, same message | |
+| 5 | Login | 200, access and refresh tokens | |
+| 6 | `GET /auth/me` without token | 401 | |
+| 7 | `GET /auth/me` with token | 200 | |
+| 8 | Refresh | 200, new pair | |
+| 9 | Refresh with the old token again | 401 | |
+| 10 | Register with an extra `roles` field | 400 | |
+| 11 | Logout | 200 | |
+| 12 | Refresh after logout | 401 | |
+
+## Reflection questions
+
+1. **Path parameter vs query parameter?** A path parameter identifies one resource
+   (`/events/evt-101`); a query parameter filters or shapes a collection (`/events?category=technology`).
+2. **Why declare `/upcoming` before `/:id`?** Routes match in declaration order. If `/:id` came first,
+   `upcoming` would be captured as an ID and return 404.
+3. **Why filter before paginating?** So `total` and `totalPages` reflect the matching events and every
+   page is filled with matching items.
+4. **Page 3, limit 5?** Offset = (3 − 1) × 5 = 10, so the page starts at array index 10.
+5. **Why does the controller call the service?** It keeps the controller thin and the business logic
+   reusable and testable.
+6. **Status code for a missing event?** 404 Not Found, because the request was valid but the resource
+   does not exist.
