@@ -1,0 +1,75 @@
+@base = http://localhost:3000/api
+
+### 1 Register (201)
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "email": "student@campus.edu", "password": "S3cure-passw0rd" }
+
+### 2 Register same email again (409)
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "email": "student@campus.edu", "password": "S3cure-passw0rd" }
+
+### 3 Login wrong password (401)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "student@campus.edu", "password": "wrong-password" }
+
+### 4 Login unknown email (401, identical message)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "ghost@campus.edu", "password": "wrong-password" }
+
+### 5 Login (200 -> accessToken + refreshToken)
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "student@campus.edu", "password": "S3cure-passw0rd" }
+
+###
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### 6 Who am I (200)
+GET {{base}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### 7 Who am I without token (401)
+GET {{base}}/auth/me
+
+### 8 Create event without token (401)
+POST {{base}}/events
+Content-Type: application/json
+
+{ "title": "Auth Test", "description": "d", "location": "Main Hall", "eventDate": "2026-12-04T09:00:00.000Z", "category": "technology" }
+
+### 9 Create event with token (201)
+POST {{base}}/events
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{ "title": "Auth Test", "description": "d", "location": "Main Hall", "eventDate": "2026-12-04T09:00:00.000Z", "category": "technology" }
+
+### 10 Refresh (200, new access + refresh tokens). Sending the same refresh token again -> 401
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }
+
+### 11 Public route still open (200)
+GET {{base}}/events
+
+### 12 Register with an extra "roles" field (400)
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "email": "new@campus.edu", "password": "Password123!", "roles": ["admin"] }
+
+### 13 Logout (200). Afterwards refresh -> 401, but the old access token works until it expires
+POST {{base}}/auth/logout
+Authorization: Bearer {{accessToken}}
