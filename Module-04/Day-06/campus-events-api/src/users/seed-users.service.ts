@@ -3,11 +3,8 @@ import * as argon2 from 'argon2';
 import { Role } from './user.entity';
 import { UsersRepository } from './users.repository';
 
-// Fixed IDs so they match `organizerId` on the seeded events.
-// Registration can never create an ADMIN or ORGANIZER, so test accounts are seeded here.
-// Obviously fake credentials, for local testing only.
-export const TEST_PASSWORD = 'Test-Passw0rd!';
-
+// Fixed IDs so they match organizerId on the seeded events.
+// Registration cannot create ADMIN or ORGANIZER accounts.
 export const TEST_USERS = [
   { id: 'user-1', email: 'admin@campus.edu', role: Role.Admin },
   { id: 'user-10', email: 'organizer10@campus.edu', role: Role.Organizer },
@@ -22,13 +19,30 @@ export class SeedUsersService implements OnModuleInit {
   constructor(private readonly users: UsersRepository) {}
 
   async onModuleInit() {
-    if (process.env.NODE_ENV === 'production') return; // never seed known passwords in prod
+    if (process.env.NODE_ENV === 'production') return;
 
-    const passwordHash = await argon2.hash(TEST_PASSWORD);
-    for (const u of TEST_USERS) {
-      if (await this.users.findById(u.id)) continue;
-      await this.users.create({ id: u.id, email: u.email, passwordHash, roles: [u.role] });
+    const testPassword = process.env.SEED_TEST_USERS_PASSWORD;
+
+    if (!testPassword) {
+      this.logger.warn(
+        'Skipping test-user seeding: SEED_TEST_USERS_PASSWORD is not set.',
+      );
+      return;
     }
-    this.logger.log(`Seeded ${TEST_USERS.length} test users (password: ${TEST_PASSWORD})`);
+
+    const passwordHash = await argon2.hash(testPassword);
+
+    for (const user of TEST_USERS) {
+      if (await this.users.findById(user.id)) continue;
+
+      await this.users.create({
+        id: user.id,
+        email: user.email,
+        passwordHash,
+        roles: [user.role],
+      });
+    }
+
+    this.logger.log(`Seeded ${TEST_USERS.length} test users.`);
   }
 }
