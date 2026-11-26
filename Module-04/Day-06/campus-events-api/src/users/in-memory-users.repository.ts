@@ -24,7 +24,7 @@ export class InMemoryUsersRepository extends UsersRepository {
       throw new Error('Duplicate email');
     }
     const user: User = {
-      id: randomUUID(),
+      id: data.id ?? randomUUID(),
       email: data.email,
       passwordHash: data.passwordHash,
       roles: [...data.roles],

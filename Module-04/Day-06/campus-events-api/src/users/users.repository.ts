@@ -1,6 +1,7 @@
 import { Role, User } from './user.entity';
 
 export interface NewUser {
+  id?: string; // only used for seeding fixed test users; registration leaves it out
   email: string;
   passwordHash: string;
   roles: Role[];

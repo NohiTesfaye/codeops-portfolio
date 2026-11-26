@@ -26,4 +26,7 @@ async function bootstrap() {
   console.log('Campus Events API running on http://localhost:3000/api');
   console.log('Swagger docs on http://localhost:3000/docs');
 }
-bootstrap();
+bootstrap().catch((error) => {
+  console.error('Failed to start Campus Events API:', error);
+  process.exit(1);
+});

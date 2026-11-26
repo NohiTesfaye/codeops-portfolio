@@ -41,7 +41,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.users.create({
       email,
       passwordHash: await argon2.hash(dto.password),
-      roles: [Role.User],
+      roles: [Role.Student],
     });
     return this.toPublic(user); // never includes passwordHash / refreshHash
   }

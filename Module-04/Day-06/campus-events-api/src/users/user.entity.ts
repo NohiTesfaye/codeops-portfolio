@@ -1,5 +1,8 @@
+// Day 62 role mapping: the old `user` role is now STUDENT (the registration default).
+// ADMIN and ORGANIZER can only be assigned by seeding / an admin, never by self-registration.
 export enum Role {
-  User = 'user',
+  Student = 'student',
+  Organizer = 'organizer',
   Admin = 'admin',
 }
 

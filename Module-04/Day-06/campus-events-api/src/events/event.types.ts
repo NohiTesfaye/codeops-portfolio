@@ -6,6 +6,7 @@ export interface CampusEvent {
   eventDate: string; // ISO date string
   category: string;
   isPublished: boolean;
+  organizerId: string; // owner of this event; always taken from req.user, never from the body
 }
 
 export interface EventSession {
